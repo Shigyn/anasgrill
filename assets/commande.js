@@ -86,11 +86,8 @@
     var plus = $('.plat-plus') ? $('.plat-plus').innerHTML : '+';
     var sec = document.createElement('section');
     sec.className = 'categorie categorie-offre'; sec.id = 'offre';
-    // Plusieurs offres : une rangee qui defile, avec des fleches gauche / droite (Hakim, 27/11).
-    var defile = plats.length > 1;
-    sec.innerHTML = '<div class="offre-tete"><h2>' + (defile ? 'Offres du moment' : 'Offre du moment') + '</h2>' +
-      (defile ? '<div class="offre-fleches"><button type="button" class="offre-fleche" data-offre-fleche="-1" aria-label="Offre précédente">‹</button><button type="button" class="offre-fleche" data-offre-fleche="1" aria-label="Offre suivante">›</button></div>' : '') +
-      '</div><ul class="plats' + (defile ? ' offres-defile' : '') + '">' + plats.map(function (plat) {
+    // Plusieurs offres (Hakim, 27/11) : dans l'ordre choisi par le gerant, comme les autres plats.
+    sec.innerHTML = '<h2>' + (plats.length > 1 ? 'Offres du moment' : 'Offre du moment') + '</h2><ul class="plats">' + plats.map(function (plat) {
       return '<li class="plat plat-offre">' +
         '<button type="button" class="plat-bouton" data-plat="' + esc(plat.id) + '" aria-label="' + esc(plat.n) + ', personnaliser et ajouter">' +
         '<span class="plat-photo">' + (plat.image ? '<img src="' + esc(plat.image) + '" alt="' + esc(plat.n) + '" loading="lazy">' : '') + '</span>' +
@@ -98,23 +95,6 @@
         '<span class="plat-bas"><span class="prix">' + euros(plat.p) + '</span><span class="plat-plus">' + plus + '</span></span></button></li>';
     }).join('') + '</ul>';
     var carte = $('#carte'); if (carte) carte.insertBefore(sec, carte.firstChild);
-    if (defile) {
-      var rang = sec.querySelector('.offres-defile'), fl = sec.querySelectorAll('[data-offre-fleche]');
-      var bornes = function () {
-        fl[0].disabled = rang.scrollLeft <= 4;
-        fl[1].disabled = rang.scrollLeft + rang.clientWidth >= rang.scrollWidth - 4;
-        // Tout tient sur la ligne (ordinateur) : pas de fleches.
-        sec.querySelector('.offre-fleches').hidden = fl[0].disabled && fl[1].disabled;
-      };
-      sec.addEventListener('click', function (e) {
-        var f = e.target.closest('[data-offre-fleche]'); if (!f) return;
-        var pas = rang.firstElementChild.getBoundingClientRect().width + 14;
-        rang.scrollBy({ left: +f.getAttribute('data-offre-fleche') * pas, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-      });
-      rang.addEventListener('scroll', bornes, { passive: true });
-      addEventListener('resize', bornes);
-      bornes();
-    }
     var ong = $('[data-onglets] .onglets-in');
     if (ong) { var a = document.createElement('a'); a.href = '#offre'; a.textContent = plats.length > 1 ? 'Offres' : 'Offre'; ong.insertBefore(a, ong.firstChild); }
   }

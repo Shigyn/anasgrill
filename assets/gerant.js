@@ -213,7 +213,7 @@
               '<div class="ge-ligne"><input data-offre-ajout maxlength="30" placeholder="Autre ingrédient (ex. Poivrons)"><button type="button" class="cu-bouton" data-offre-ajouter>Ajouter</button></div></fieldset>' +
             '<div class="cu-actions"><button class="cu-bouton cu-feu" data-offre-publier>Publier l’offre</button><button type="button" class="cu-bouton cu-discret" data-offre-retirer hidden>Retirer cette offre</button></div>' +
           '</div><div class="ge-apercu"><small>Aperçu sur le site</small><ul class="plats" data-offre-apercu></ul></div></form>' +
-          '<h3>En ligne en ce moment</h3><ul class="ge-ferm" data-offre-liste></ul><p class="ge-aide-petite">Jusqu’à 6 offres par snack.</p></section>' +
+          '<h3>En ligne en ce moment</h3><ul class="ge-ferm" data-offre-liste></ul><p class="ge-aide-petite">Jusqu’à 6 offres par snack. Les flèches ‹ › changent leur place sur le site.</p></section>' +
         '<section data-ecran="fermetures" hidden><p class="ge-aide">Pendant une fermeture, le site n’accepte plus de commande pour ce snack.</p><form class="ge-offre" data-ferm><select data-ferm-snack aria-label="Snack"></select><input type="datetime-local" data-ferm-du aria-label="Du"><input type="datetime-local" data-ferm-au aria-label="Au"><input data-ferm-motif maxlength="80" placeholder="Motif (ex. Congés)"><button class="cu-bouton cu-feu">Ajouter</button></form><h3>Prévues</h3><ul class="ge-ferm" data-ferm-liste></ul></section>' +
       '</main>';
     montrer(vue);
@@ -286,13 +286,22 @@
       parId[o.id].push({ snack: s, offre: o });
     }); });
     var lignesOffres = [];
+    // Les fleches : la place de l'offre sur le site, dans chaque snack concerne (Hakim, 27/11).
+    var place = function (snackId, id) {
+      var l = snackId === 'tous' ? null : offresDe((snacks.filter(function (s) { return s.id === snackId; })[0] || {}).offre_du_moment);
+      if (!l) { var p0 = offresDe(snacks[0].offre_du_moment); return { k: p0.map(function (o) { return o.id; }).indexOf(id), n: p0.length }; }
+      return { k: l.map(function (o) { return o.id; }).indexOf(id), n: l.length };
+    };
+    var fleche = function (cle, sens, off, label, signe) { return '<button type="button" class="cu-bouton cu-discret ge-fleche" data-offre-ordre="' + cle + '|' + sens + '"' + (off ? ' disabled' : '') + ' aria-label="' + label + '">' + signe + '</button>'; };
     ordre.forEach(function (id) {
       // « Tous les snacks » seulement si c'est vraiment la meme offre partout (les anciennes s'appellent toutes « offre »).
       var g = parId[id], pareil = function (x) { return x.offre.titre === g[0].offre.titre && x.offre.prix === g[0].offre.prix; };
       var partout = snacks.length > 1 && g.length === snacks.length && g.every(pareil);
       (partout ? [{ snack: { id: 'tous', nom: 'Tous les snacks' }, offre: g[0].offre }] : g).forEach(function (x) {
         var o = x.offre;
-        lignesOffres.push('<li><b>' + esc(x.snack.nom) + '</b> · ' + esc(o.titre) + ' · ' + euros(Math.round(o.prix * 100)) +
+        var pl = place(x.snack.id, o.id), cle = esc(x.snack.id) + '|' + esc(o.id);
+        lignesOffres.push('<li>' + fleche(cle, -1, pl.k <= 0, 'Mettre l’offre plus à gauche sur le site', '‹') + fleche(cle, 1, pl.k < 0 || pl.k >= pl.n - 1, 'Mettre l’offre plus à droite sur le site', '›') +
+          ' <b>' + esc(x.snack.nom) + '</b> · ' + esc(o.titre) + ' · ' + euros(Math.round(o.prix * 100)) +
           ' <button type="button" class="cu-bouton cu-discret" data-offre-modifier="' + esc(x.snack.id) + '|' + esc(o.id) + '">Modifier</button>' +
           ' <button type="button" class="cu-bouton cu-discret" data-offre-suppr="' + esc(x.snack.id) + '|' + esc(o.id) + '">Retirer</button></li>');
       });
@@ -404,6 +413,13 @@
       $('[data-offre-snack]').value = cm[0]; remplirOffre(om); window.scrollTo(0, 0); return;
     }
     if (t.closest('[data-offre-nouvelle]')) { remplirOffre(null); return; }
+    var or = t.closest('[data-offre-ordre]');
+    if (or) {
+      var co = or.getAttribute('data-offre-ordre').split('|');
+      or.disabled = true;
+      appel('offre_ordre', { snack: co[0], id: co[1], sens: +co[2] }).then(charger).catch(function (x) { alert(x.message); charger(); });
+      return;
+    }
     var su = t.closest('[data-offre-suppr]');
     if (su) {
       var cs = su.getAttribute('data-offre-suppr').split('|');

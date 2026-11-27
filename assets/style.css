@@ -778,16 +778,6 @@ body:has(.barre-panier:not([hidden])) .cookies { bottom: 96px; }
 
 /* L'offre du moment, tout en haut de la carte */
 .plat-offre .plat-bouton { border-color: rgba(255, 122, 0, .7); box-shadow: 0 0 0 1px rgba(255, 122, 0, .35), 0 10px 30px -12px rgba(255, 122, 0, .45); }
-.offre-tete { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.offre-fleches { display: flex; gap: 8px; flex: none; }
-.offre-fleches[hidden] { display: none; }
-.offre-fleche { width: 42px; height: 42px; border-radius: 50%; border: 1px solid rgba(255, 122, 0, .7); background: rgba(255, 122, 0, .12); color: var(--texte); font: 700 1.6rem/1 sans-serif; cursor: pointer; display: grid; place-items: center; padding: 0 0 3px; transition: background .2s, opacity .2s; }
-.offre-fleche:hover:not(:disabled) { background: rgba(255, 122, 0, .3); }
-.offre-fleche:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
-.offre-fleche:disabled { opacity: .3; cursor: default; }
-.plats.offres-defile { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; gap: 14px; padding-bottom: 4px; }
-.plats.offres-defile::-webkit-scrollbar { display: none; }
-.offres-defile > .plat { flex: 0 0 min(300px, 86%); scroll-snap-align: start; }
 
 /* Payer en ligne ou sur place (Hakim, 16/10) */
 .reglements { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
