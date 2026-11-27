@@ -45,7 +45,7 @@
     return fetch(FN + fn, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corps) })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw new Error(j.refus || j.error || 'Le serveur ne répond pas. Réessaie dans un instant.'); return j; }); });
   }
-  var ETAT = { pause: false, ferme: null, epuises: [], creneaux_pleins: [], offre: null };
+  var ETAT = { pause: false, ferme: null, epuises: [], creneaux_pleins: [], offre: null, offres: [] };
   var SANS_CRUDITES = 'Sans crudités';
   var estCrudite = function (n) { return /^(salade|tomate|oignon)$/i.test(String(n).trim()); };
   var STRIPE = R.paiement === 'stripe' && R.stripePk;
@@ -65,31 +65,58 @@
     var max = o.sauces_max === 1 ? 1 : 2;
     var sauces = ['Sans sauce'].concat((o.sauces || []).filter(function (n) { return n !== 'Sans sauce'; }));
     if (o.sauces && o.sauces.length) groupes.push({ id: 'sauces', type: 'sauces', titre: max === 1 ? 'Ta sauce' : 'Tes sauces', aide: max === 1 ? 'une, offerte, ou sans sauce' : 'jusqu’à 2, offertes, ou sans sauce', min: 1, max: max, options: sauces.map(function (n) { return { n: n, p: 0, photo: PHOTO_SAUCE[n] }; }) });
-    return { id: 'offre', n: o.titre, d: o.texte || '', p: o.prix, image: o.image || '', groupes: groupes };
+    return { id: o.id || 'offre', n: o.titre, d: o.texte || '', p: o.prix, image: o.image || '', groupes: groupes };
   }
+  // Plusieurs offres par snack (Hakim, 27/11). Un serveur plus ancien n'envoie que « offre ».
+  function listeOffres() {
+    if (Array.isArray(ETAT.offres)) return ETAT.offres;
+    return ETAT.offre ? [Object.assign({ id: 'offre' }, ETAT.offre)] : [];
+  }
+  var estOffre = function (id) { return /^offre(-|$)/.test(String(id)); };
   function montrerOffre() {
-    var plat = platOffre(ETAT.offre), vieille = $('#offre'), onglet = $('[data-onglets] a[href="#offre"]');
+    var plats = listeOffres().map(platOffre).filter(Boolean), vieille = $('#offre'), onglet = $('[data-onglets] a[href="#offre"]');
     if (vieille) vieille.remove(); if (onglet) onglet.remove();
-    if (!plat) {
-      delete PLATS.offre;
-      // Offre retiree : elle sort du panier.
-      var avant = etat.lignes.length; etat.lignes = etat.lignes.filter(function (l) { return l.id !== 'offre'; });
-      if (etat.lignes.length !== avant) { garder(); majBarre(); }
-      return;
-    }
-    PLATS.offre = plat;
+    Object.keys(PLATS).forEach(function (k) { if (estOffre(k)) delete PLATS[k]; });
+    plats.forEach(function (p) { PLATS[p.id] = p; });
+    // Offre retiree : elle sort du panier.
+    var avant = etat.lignes.length; etat.lignes = etat.lignes.filter(function (l) { return !estOffre(l.id) || PLATS[l.id]; });
+    if (etat.lignes.length !== avant) { garder(); majBarre(); }
+    if (!plats.length) return;
     nettoyerPanier();
     var plus = $('.plat-plus') ? $('.plat-plus').innerHTML : '+';
     var sec = document.createElement('section');
     sec.className = 'categorie categorie-offre'; sec.id = 'offre';
-    sec.innerHTML = '<h2>Offre du moment</h2><ul class="plats"><li class="plat plat-offre">' +
-      '<button type="button" class="plat-bouton" data-plat="offre" aria-label="' + esc(plat.n) + ', personnaliser et ajouter">' +
-      '<span class="plat-photo">' + (plat.image ? '<img src="' + esc(plat.image) + '" alt="' + esc(plat.n) + '" loading="lazy">' : '') + '</span>' +
-      '<span class="plat-texte"><b>' + esc(plat.n) + '</b>' + (plat.d ? '<small>' + esc(plat.d) + '</small>' : '') + '</span>' +
-      '<span class="plat-bas"><span class="prix">' + euros(plat.p) + '</span><span class="plat-plus">' + plus + '</span></span></button></li></ul>';
+    // Plusieurs offres : une rangee qui defile, avec des fleches gauche / droite (Hakim, 27/11).
+    var defile = plats.length > 1;
+    sec.innerHTML = '<div class="offre-tete"><h2>' + (defile ? 'Offres du moment' : 'Offre du moment') + '</h2>' +
+      (defile ? '<div class="offre-fleches"><button type="button" class="offre-fleche" data-offre-fleche="-1" aria-label="Offre précédente">‹</button><button type="button" class="offre-fleche" data-offre-fleche="1" aria-label="Offre suivante">›</button></div>' : '') +
+      '</div><ul class="plats' + (defile ? ' offres-defile' : '') + '">' + plats.map(function (plat) {
+      return '<li class="plat plat-offre">' +
+        '<button type="button" class="plat-bouton" data-plat="' + esc(plat.id) + '" aria-label="' + esc(plat.n) + ', personnaliser et ajouter">' +
+        '<span class="plat-photo">' + (plat.image ? '<img src="' + esc(plat.image) + '" alt="' + esc(plat.n) + '" loading="lazy">' : '') + '</span>' +
+        '<span class="plat-texte"><b>' + esc(plat.n) + '</b>' + (plat.d ? '<small>' + esc(plat.d) + '</small>' : '') + '</span>' +
+        '<span class="plat-bas"><span class="prix">' + euros(plat.p) + '</span><span class="plat-plus">' + plus + '</span></span></button></li>';
+    }).join('') + '</ul>';
     var carte = $('#carte'); if (carte) carte.insertBefore(sec, carte.firstChild);
+    if (defile) {
+      var rang = sec.querySelector('.offres-defile'), fl = sec.querySelectorAll('[data-offre-fleche]');
+      var bornes = function () {
+        fl[0].disabled = rang.scrollLeft <= 4;
+        fl[1].disabled = rang.scrollLeft + rang.clientWidth >= rang.scrollWidth - 4;
+        // Tout tient sur la ligne (ordinateur) : pas de fleches.
+        sec.querySelector('.offre-fleches').hidden = fl[0].disabled && fl[1].disabled;
+      };
+      sec.addEventListener('click', function (e) {
+        var f = e.target.closest('[data-offre-fleche]'); if (!f) return;
+        var pas = rang.firstElementChild.getBoundingClientRect().width + 14;
+        rang.scrollBy({ left: +f.getAttribute('data-offre-fleche') * pas, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      });
+      rang.addEventListener('scroll', bornes, { passive: true });
+      addEventListener('resize', bornes);
+      bornes();
+    }
     var ong = $('[data-onglets] .onglets-in');
-    if (ong) { var a = document.createElement('a'); a.href = '#offre'; a.textContent = 'Offre'; ong.insertBefore(a, ong.firstChild); }
+    if (ong) { var a = document.createElement('a'); a.href = '#offre'; a.textContent = plats.length > 1 ? 'Offres' : 'Offre'; ong.insertBefore(a, ong.firstChild); }
   }
 
   function appliquerEtat() {
@@ -105,8 +132,8 @@
       // Le delai en plus choisi par la cuisine pendant le rush (Hakim, 07/11).
       : ETAT.delai ? 'Beaucoup de commandes en ce moment : compte environ ' + ETAT.delai + ' min de plus que d’habitude.' : '';
     bandeau.innerHTML = (msg ? '<p class="etat-alerte">' + msg + '</p>' : '') +
-      (ETAT.offre && !PLATS.offre ? '<p class="etat-offre"><b>' + esc(ETAT.offre.titre) + '</b>' + (ETAT.offre.texte ? ' ' + esc(ETAT.offre.texte) : '') + '</p>' : '');
-    bandeau.hidden = !msg && !(ETAT.offre && !PLATS.offre);
+      '';
+    bandeau.hidden = !msg;
   }
   if (FN.indexOf('http') === 0) appel('ag-commande', { action: 'etat', snack: SNACK.id }).then(function (j) { ETAT = j; appliquerEtat(); }).catch(function () {});
 
@@ -483,7 +510,7 @@
     var md = e.target.closest('[data-modifier]');
     if (md) {
       var n0 = +md.getAttribute('data-modifier'), l0 = etat.lignes[n0];
-      var plat = l0 && (l0.id === 'offre' ? (ETAT.offre ? platOffre(ETAT.offre) : null) : PLATS[l0.id]);
+      var plat = l0 && PLATS[l0.id];
       if (!plat) { toast('Ce plat n’est plus à la carte : retire-le du panier.'); return; }
       cacher(tiroir); ouvrirFiche(plat, n0); return;
     }

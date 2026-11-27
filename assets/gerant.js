@@ -63,11 +63,22 @@
   function sousCarte(cle, t) { var c = $('[data-carte="' + cle + '"]'); if (c) c.querySelector('[data-c-sous]').textContent = t; return c; }
   // --- L'offre du moment : formulaire, photo, apercu ---
   var SANS_DE_BASE = ['Salade', 'Tomate', 'Oignon', 'Cornichons', 'Fromage'];
-  var photoOffre = '';
+  var photoOffre = '', offreId = null;
+  // Plusieurs offres par snack (Hakim, 27/11) : meme lecture que offresDe() cote serveur.
+  function offresDe(v) {
+    var l = Array.isArray(v) ? v : (v && v.titre ? [v] : []);
+    return l.filter(function (o) { return o && o.titre && o.prix > 0; }).map(function (o, i) {
+      return Object.assign({}, o, { id: /^offre(-[a-z0-9]{1,12})?$/.test(o.id || '') ? o.id : (i ? 'offre-' + (i + 1) : 'offre') });
+    });
+  }
   function puce(v, coche) { return '<label class="ge-puce"><input type="checkbox" value="' + esc(v) + '"' + (coche ? ' checked' : '') + '><span>' + esc(v) + '</span></label>'; }
   function remplirOffre(o) {
     o = o || {};
+    offreId = o.id || null;
     photoOffre = o.image || '';
+    $('[data-offre-mode]').innerHTML = offreId ? 'Tu modifies l’offre <b>' + esc(o.titre) + '</b>. <button type="button" class="cu-bouton cu-discret" data-offre-nouvelle>Créer une autre offre à la place</button>' : 'Nouvelle offre : elle s’ajoute aux offres déjà en ligne.';
+    $('[data-offre-retirer]').hidden = !offreId;
+    $('[data-offre-publier]').textContent = offreId ? 'Enregistrer les changements' : 'Publier l’offre';
     $('[data-offre-titre]').value = o.titre || '';
     $('[data-offre-texte]').value = o.texte || '';
     $('[data-offre-prix]').value = o.prix ? String(o.prix.toFixed(2)).replace('.', ',') : '';
@@ -83,7 +94,7 @@
   }
   function cochees(sel) { return [].map.call(document.querySelectorAll(sel + ' input:checked'), function (x) { return x.value; }); }
   function lireOffre() {
-    return { titre: $('[data-offre-titre]').value.trim(), texte: $('[data-offre-texte]').value.trim(), image: photoOffre,
+    return { id: offreId || undefined, titre: $('[data-offre-titre]').value.trim(), texte: $('[data-offre-texte]').value.trim(), image: photoOffre,
       prix: parseFloat(($('[data-offre-prix]').value || '').replace(',', '.')) || 0,
       sauces: cochees('[data-offre-sauces]'), sauces_max: +$('[data-offre-max]').value, retirer: cochees('[data-offre-sans]'), viandes: cochees('[data-offre-viandes]') };
   }
@@ -189,7 +200,7 @@
         '<section data-ecran="paiement" hidden><p class="ge-aide">Chaque snack a <b>son lien</b> : envoie-le au patron de la société, ou fais-lui scanner le QR. Il y ouvre son compte de paiement Stripe (SIREN, RIB, pièce d’identité du président). Dès que Stripe l’a validé, la carte passe à <b>Actif</b> et le site propose « Payer en ligne » dans ce snack. Avant, les clients paient sur place.</p><p class="ge-test" data-mode-test-p hidden><b>Mode test</b> : les liens ne marcheront qu’au passage en réel.</p><div class="ge-insc" data-insc></div></section>' +
         '<section data-ecran="rembourse" hidden><p class="ge-aide">Pour rembourser une commande : ouvre <b>Commandes</b> et touche <b>Rembourser</b> sur la ligne. Le client est remboursé sur sa carte sous 5 à 10 jours.</p><div class="ge-table-zone"><table class="ge-table" data-rembs></table></div></section>' +
         '<section data-ecran="offre" hidden><p class="ge-aide">L’offre s’affiche <b>tout en haut de la carte</b>, comme un plat : le client la personnalise et la commande.</p>' +
-          '<form class="ge-offre-form" data-offre><div class="ge-champs">' +
+          '<form class="ge-offre-form" data-offre><div class="ge-champs"><p class="ge-aide-petite" data-offre-mode></p>' +
             '<label class="ge-champ"><span>Pour</span><select data-offre-snack></select></label>' +
             '<label class="ge-champ ge-photo"><span>Photo</span><input type="file" accept="image/*" data-offre-photo><b data-offre-photo-etat>Choisir une photo</b></label>' +
             '<label class="ge-champ"><span>Titre</span><input data-offre-titre maxlength="60" placeholder="ex. Formule du soir" required></label>' +
@@ -200,9 +211,9 @@
               '<label class="ge-ligne"><span>Le client peut en prendre</span><select data-offre-max><option value="2">jusqu’à 2</option><option value="1">une seule</option></select></label></fieldset>' +
             '<fieldset class="ge-champ"><legend>Ingrédients du plat</legend><p class="ge-aide-petite">Salade, tomate, oignon : le client choisit ses crudités (ou « sans crudités »). Les autres : il peut les retirer.</p><div class="ge-puces" data-offre-sans></div>' +
               '<div class="ge-ligne"><input data-offre-ajout maxlength="30" placeholder="Autre ingrédient (ex. Poivrons)"><button type="button" class="cu-bouton" data-offre-ajouter>Ajouter</button></div></fieldset>' +
-            '<div class="cu-actions"><button class="cu-bouton cu-feu">Publier l’offre</button><button type="button" class="cu-bouton cu-discret" data-offre-retirer>Retirer l’offre</button></div>' +
+            '<div class="cu-actions"><button class="cu-bouton cu-feu" data-offre-publier>Publier l’offre</button><button type="button" class="cu-bouton cu-discret" data-offre-retirer hidden>Retirer cette offre</button></div>' +
           '</div><div class="ge-apercu"><small>Aperçu sur le site</small><ul class="plats" data-offre-apercu></ul></div></form>' +
-          '<h3>En ligne en ce moment</h3><ul class="ge-ferm" data-offre-liste></ul></section>' +
+          '<h3>En ligne en ce moment</h3><ul class="ge-ferm" data-offre-liste></ul><p class="ge-aide-petite">Jusqu’à 6 offres par snack.</p></section>' +
         '<section data-ecran="fermetures" hidden><p class="ge-aide">Pendant une fermeture, le site n’accepte plus de commande pour ce snack.</p><form class="ge-offre" data-ferm><select data-ferm-snack aria-label="Snack"></select><input type="datetime-local" data-ferm-du aria-label="Du"><input type="datetime-local" data-ferm-au aria-label="Au"><input data-ferm-motif maxlength="80" placeholder="Motif (ex. Congés)"><button class="cu-bouton cu-feu">Ajouter</button></form><h3>Prévues</h3><ul class="ge-ferm" data-ferm-liste></ul></section>' +
       '</main>';
     montrer(vue);
@@ -267,8 +278,26 @@
       (rb.map(function (c) {
         return '<tr><td>' + c.jour.slice(8, 10) + '/' + c.jour.slice(5, 7) + '</td><td>' + esc(nom[c.etablissement_id]) + '</td><td>' + c.numero + '</td><td>' + esc(c.prenom) + '</td><td>' + euros(c.total_cents) + '</td><td><b>' + euros(c.rembourse_cents) + '</b></td></tr>';
       }).join('') || '<tr><td colspan="6">Aucun remboursement sur cette période.</td></tr>') + '</tbody>';
-    var ol = snacks.filter(function (s) { return s.offre_du_moment && s.offre_du_moment.titre; });
-    $('[data-offre-liste]').innerHTML = ol.map(function (s) { var o = s.offre_du_moment; return '<li><b>' + esc(s.nom) + '</b> · ' + esc(o.titre) + (o.prix ? ' · ' + euros(Math.round(o.prix * 100)) : '') + ' <button type="button" class="cu-bouton cu-discret" data-offre-modifier="' + s.id + '">Modifier</button></li>'; }).join('') || '<li>Aucune offre en ligne.</li>';
+    // Une ligne par offre ; une offre presente dans tous les snacks (meme id) n'en fait qu'une.
+    var parId = {}, ordre = [], nbOffres = 0;
+    snacks.forEach(function (s) { offresDe(s.offre_du_moment).forEach(function (o) {
+      nbOffres++;
+      if (!parId[o.id]) { parId[o.id] = []; ordre.push(o.id); }
+      parId[o.id].push({ snack: s, offre: o });
+    }); });
+    var lignesOffres = [];
+    ordre.forEach(function (id) {
+      // « Tous les snacks » seulement si c'est vraiment la meme offre partout (les anciennes s'appellent toutes « offre »).
+      var g = parId[id], pareil = function (x) { return x.offre.titre === g[0].offre.titre && x.offre.prix === g[0].offre.prix; };
+      var partout = snacks.length > 1 && g.length === snacks.length && g.every(pareil);
+      (partout ? [{ snack: { id: 'tous', nom: 'Tous les snacks' }, offre: g[0].offre }] : g).forEach(function (x) {
+        var o = x.offre;
+        lignesOffres.push('<li><b>' + esc(x.snack.nom) + '</b> · ' + esc(o.titre) + ' · ' + euros(Math.round(o.prix * 100)) +
+          ' <button type="button" class="cu-bouton cu-discret" data-offre-modifier="' + esc(x.snack.id) + '|' + esc(o.id) + '">Modifier</button>' +
+          ' <button type="button" class="cu-bouton cu-discret" data-offre-suppr="' + esc(x.snack.id) + '|' + esc(o.id) + '">Retirer</button></li>');
+      });
+    });
+    $('[data-offre-liste]').innerHTML = lignesOffres.join('') || '<li>Aucune offre en ligne.</li>';
     if (!$('[data-offre-sauces]').innerHTML) remplirOffre(null);
     var fl = []; snacks.forEach(function (s) { (s.fermetures || []).forEach(function (f, i) { fl.push('<li><b>' + esc(s.nom) + '</b> du ' + new Date(f.du).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }) + ' au ' + new Date(f.au).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }) + (f.motif ? ' · ' + esc(f.motif) : '') + ' <button type="button" class="cu-bouton cu-discret" data-ferm-suppr="' + s.id + '|' + i + '">Supprimer</button></li>'); }); });
     $('[data-ferm-liste]').innerHTML = fl.join('') || '<li>Aucune.</li>';
@@ -282,7 +311,7 @@
     var actifs = snacks.filter(function (s) { var c = (donnees.comptes || {})[s.id]; return c && c.encaisse; }).length;
     sousCarte('paiement', actifs === snacks.length ? 'Tous les snacks encaissent' : actifs + ' snack' + (actifs > 1 ? 's' : '') + ' sur ' + snacks.length + ' encaisse' + (actifs > 1 ? 'nt' : ''));
     sousCarte('rembourse', rb.length ? euros(rb.reduce(function (t, c) { return t + c.rembourse_cents; }, 0)) + ' remboursés' : 'Aucun sur la période');
-    sousCarte('offre', ol.length ? ol.length + ' snack' + (ol.length > 1 ? 's' : '') + ' avec une offre' : 'Aucune en ligne');
+    sousCarte('offre', nbOffres ? nbOffres + ' offre' + (nbOffres > 1 ? 's' : '') + ' en ligne' : 'Aucune en ligne');
     sousCarte('fermetures', fl.length ? fl.length + ' prévue' + (fl.length > 1 ? 's' : '') : 'Aucune prévue');
     sousCarte('export', 'Commandes de la période');
     sousCarte('sortir', 'Quitter cet appareil');
@@ -369,7 +398,19 @@
       return;
     }
     var mo = t.closest('[data-offre-modifier]');
-    if (mo) { var so = donnees.snacks.filter(function (x) { return x.id === mo.getAttribute('data-offre-modifier'); })[0]; $('[data-offre-snack]').value = so.id; remplirOffre(so.offre_du_moment); window.scrollTo(0, 0); return; }
+    if (mo) {
+      var cm = mo.getAttribute('data-offre-modifier').split('|');
+      var om = null; donnees.snacks.forEach(function (x) { if (!om && (cm[0] === 'tous' || x.id === cm[0])) om = offresDe(x.offre_du_moment).filter(function (o) { return o.id === cm[1]; })[0] || null; });
+      $('[data-offre-snack]').value = cm[0]; remplirOffre(om); window.scrollTo(0, 0); return;
+    }
+    if (t.closest('[data-offre-nouvelle]')) { remplirOffre(null); return; }
+    var su = t.closest('[data-offre-suppr]');
+    if (su) {
+      var cs = su.getAttribute('data-offre-suppr').split('|');
+      if (!confirm('Retirer cette offre du site ?')) return;
+      appel('offre', { snack: cs[0], id: cs[1], titre: '' }).then(function () { if (offreId === cs[1]) remplirOffre(null); charger(); }).catch(function (x) { alert(x.message); });
+      return;
+    }
     var vv = t.closest('[data-vue]'); if (vv) { montrer(vv.getAttribute('data-vue')); return; }
     if (t.closest('[data-sortir]')) {
       if (!confirm('Se déconnecter de l’espace gérant sur cet appareil ?')) return;
@@ -388,7 +429,11 @@
       appel('rembourser', { id: rb.getAttribute('data-rembourser'), montant_cents: cents }).then(function () { alert('Remboursement envoyé : le client le voit sur son compte sous 5 à 10 jours.'); charger(); }).catch(function (x) { alert(x.message); });
       return;
     }
-    if (t.closest('[data-offre-retirer]')) { appel('offre', { snack: $('[data-offre-snack]').value, titre: '' }).then(function () { alert('Offre retirée.'); charger(); }); return; }
+    if (t.closest('[data-offre-retirer]')) {
+      if (!offreId || !confirm('Retirer cette offre du site ?')) return;
+      appel('offre', { snack: $('[data-offre-snack]').value, id: offreId, titre: '' }).then(function () { alert('Offre retirée.'); remplirOffre(null); charger(); }).catch(function (x) { alert(x.message); });
+      return;
+    }
     var fs = t.closest('[data-ferm-suppr]');
     if (fs) {
       var p = fs.getAttribute('data-ferm-suppr').split('|'), sn = donnees.snacks.filter(function (x) { return x.id === p[0]; })[0];
@@ -408,7 +453,8 @@
       e.preventDefault();
       var o = lireOffre();
       if (!(o.prix >= 0.5)) { alert('Indique le prix de l’offre.'); return; }
-      appel('offre', Object.assign({ snack: $('[data-offre-snack]').value }, o)).then(function () { alert('Offre publiée en haut de la carte.'); charger(); }).catch(function (x) { alert(x.message); });
+      var modif = !!offreId;
+      appel('offre', Object.assign({ snack: $('[data-offre-snack]').value }, o)).then(function () { alert(modif ? 'Offre modifiée.' : 'Offre publiée en haut de la carte.'); remplirOffre(null); charger(); }).catch(function (x) { alert(x.message); });
     }
     if (e.target.matches('[data-ferm]')) {
       e.preventDefault();
