@@ -12,7 +12,7 @@ import path from 'node:path';
 import { SNACKS, CARTE } from './_source/donnees.mjs';
 
 const ICI = path.dirname(new URL(import.meta.url).pathname).replace(/^\/([A-Z]:)/, '$1');
-const V = '1';
+const V = '2';
 const carte = CARTE.map((c) => ({ id: c.id, nom: c.nom, intro: c.intro, items: c.items }));
 const donnees = JSON.stringify({ snacks: SNACKS.map(({ id, nom }) => ({ id, nom })), carte }).replace(/</g, '\\u003c');
 

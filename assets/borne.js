@@ -200,7 +200,7 @@
   function carte() {
     const cats = categories(), c = cats.find((x) => x.id === cmd.cat) || cats[0];
     cmd.cat = c.id;
-    montrer('carte', `<main class="carte">${tete('Anas Grill ' + session.snack.nom)}
+    montrer('carte', `<main class="carte">${tete('Anas Grill')}
       <nav class="cats">${cats.map((x) => `<button data-cat="${x.id}" class="${x.id === c.id ? 'on' : ''}"><span>${img(x.items[0])}</span><b>${esc(x.nom)}</b></button>`).join('')}</nav>
       <section class="plats" data-plats>${grille(c)}</section>${barre()}</main>`);
     const on = app.querySelector('.cats .on'); if (on) on.scrollIntoView({ block: 'nearest' });

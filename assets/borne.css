@@ -234,3 +234,10 @@ body.bas .boite-photo { display: none; }
 #toast.on { opacity: 1; transform: translate(-50%, 0); }
 .imprime { position: fixed; width: 80mm; height: 10px; left: -999px; top: 0; border: 0; }
 @media (prefers-reduced-motion: reduce) { *, *::before { animation-duration: .01s !important; transition-duration: .01s !important; } .fin-jauge { display: none; } }
+
+/* ---------------- ecran large (ordinateur) : la borne garde sa forme debout, au milieu ---------------- */
+@media (min-aspect-ratio: 3 / 5) {
+  html { background: #26262a; }
+  body { width: 54rem; margin: 0 auto; background-color: var(--noir); }
+  #app, #calque { left: calc(50% - 27rem); right: calc(50% - 27rem); }
+}
