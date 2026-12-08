@@ -75,7 +75,7 @@ ${PROD ? '' : '<meta name="robots" content="noindex,nofollow">\n'}<link rel="can
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
 ${tetes}<link rel="stylesheet" href="${r}assets/style.css?v=${V}">
-<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': [ORGA, ...schemas] })}</script>
+<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': [ORGA, ...schemas, ...(chemin ? [{ '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'Anas Grill', item: URL_SITE }, { '@type': 'ListItem', position: 2, name: titre.split(' — ')[0], item: URL_SITE + chemin }] }] : [])] })}</script>
 </head>
 <body class="${classe}">
 <a class="evitement" href="#contenu">Aller au contenu</a>
