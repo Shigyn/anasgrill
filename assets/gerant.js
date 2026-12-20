@@ -55,6 +55,8 @@
   };
   var AVEC_PERIODE = { resume: 1, commandes: 1, rembourse: 1 };
   var vue = 'resume';
+  // Commandes depliees (detail visible) ; gardees quand le tableau se rafraichit.
+  var deplies = {}, toutDeplie = false;
   function carteMenu(attr, cle, nom) {
     return '<button type="button" class="cu-carte" ' + attr + ' data-carte="' + cle + '">' +
       '<span class="cu-ico" aria-hidden="true"><svg viewBox="0 0 24 24">' + ICONES[cle] + '</svg></span>' +
@@ -128,6 +130,22 @@
   }
 
   // --- L'export Excel : on choisit les colonnes, puis on telecharge ---
+  // Le detail d'une commande, comme sur la tablette de la cuisine.
+  function detailDe(c) {
+    return '<div class="ge-detail-in"><b>N° ' + c.numero + ', ' + esc(c.prenom) + '</b><ul>' +
+      c.lignes.map(function (l) {
+        return '<li><b>' + l.qte + ' × ' + esc(l.n) + '</b><i>' + euros(l.prix_u * l.qte) + '</i>' + (l.resume ? '<span>' + esc(l.resume) + '</span>' : '') + '</li>';
+      }).join('') + '</ul>' +
+      (c.note ? '<p class="ge-note"><b>Note du client :</b> ' + esc(c.note) + '</p>' : '') +
+      '<p>Commandée à ' + hm(c.cree_le) + (c.heure_prevue ? ', prévue pour ' + hm(c.heure_prevue) : '') + '. Total <b>' + euros(c.total_cents) + '</b>, ' + (c.paiement === 'sur_place' ? 'à payer sur place' : 'payée en ligne') + '.</p></div>';
+  }
+  function deplier(id, oui) {
+    deplies[id] = oui;
+    var l = document.querySelector('[data-cmd="' + id + '"]'), d = document.querySelector('[data-detail="' + id + '"]');
+    if (!l || !d) return;
+    d.hidden = !oui; l.classList.toggle('ge-ouverte', oui);
+    var b = l.querySelector('.ge-voir'); b.setAttribute('aria-expanded', String(oui)); b.textContent = oui ? 'Masquer' : 'Voir le détail';
+  }
   function etatDe(c) { return c.paiement === 'sur_place' && c.statut === 'annulee' ? 'Pas venu' : { recue: 'À préparer', prete: 'Prête', remise: 'Remise', annulee: 'Annulée' }[c.statut] || c.statut; }
   var COLONNES = [
     ['jour', 'Jour', function (c) { return c.jour; }],
@@ -195,7 +213,7 @@
           '<div class="ge-periode" role="group" aria-label="Période" data-periode-zone>' + [['jour', 'Aujourd’hui'], ['hier', 'Hier'], ['7', '7 jours'], ['mois', 'Ce mois']].map(function (p) { return '<button type="button" class="cu-bouton cu-discret" data-per="' + p[0] + '">' + p[1] + '</button>'; }).join('') +
           '<input type="date" data-du aria-label="Du"><input type="date" data-au aria-label="Au"></div></header>' +
         '<section data-ecran="resume"><div class="ge-kpi" data-kpi></div><h3>Par snack</h3><div class="ge-table-zone"><table class="ge-table" data-par-snack></table></div></section>' +
-        '<section data-ecran="commandes" hidden><div class="ge-outils"><select data-filtre aria-label="Snack"></select></div><div class="ge-table-zone"><table class="ge-table" data-cmds></table></div></section>' +
+        '<section data-ecran="commandes" hidden><div class="ge-outils"><select data-filtre aria-label="Snack"></select><button type="button" class="cu-bouton cu-discret" data-tout-deplier aria-pressed="false">Voir tous les détails</button></div><p class="ge-aide">Touche une commande pour voir les viandes, les légumes, les sauces et la note du client.</p><div class="ge-table-zone"><table class="ge-table" data-cmds></table></div></section>' +
         '<section data-ecran="snacks" hidden><p class="ge-aide">La tablette est « en ligne » quand elle a donné signe de vie il y a moins de 7 minutes. Le paiement doit être « activé » pour encaisser.</p><p class="ge-test" data-mode-test hidden><b>Mode test</b> : les paiements sont simulés, aucun argent réel n’est encaissé. Les vrais comptes des sociétés seront branchés à l’ouverture.</p><div class="ge-table-zone"><table class="ge-table" data-snacks></table></div></section>' +
         '<section data-ecran="paiement" hidden><p class="ge-aide">Chaque snack a <b>son lien</b> : envoie-le au patron de la société, ou fais-lui scanner le QR. Il y ouvre son compte de paiement Stripe (SIREN, RIB, pièce d’identité du président). Dès que Stripe l’a validé, la carte passe à <b>Actif</b> et le site propose « Payer en ligne » dans ce snack. Avant, les clients paient sur place.</p><p class="ge-test" data-mode-test-p hidden><b>Mode test</b> : les liens ne marcheront qu’au passage en réel.</p><div class="ge-insc" data-insc></div></section>' +
         '<section data-ecran="rembourse" hidden><p class="ge-aide">Pour rembourser une commande : ouvre <b>Commandes</b> et touche <b>Rembourser</b> sur la ligne. Le client est remboursé sur sa carte sous 5 à 10 jours.</p><div class="ge-table-zone"><table class="ge-table" data-rembs></table></div></section>' +
@@ -268,10 +286,12 @@
     $('[data-cmds]').innerHTML = '<thead><tr><th>Jour</th><th>Snack</th><th>N°</th><th>Client</th><th>Contenu</th><th>Payé</th><th>État</th><th></th></tr></thead><tbody>' +
       (l.map(function (c) {
         var reste = c.total_cents - c.rembourse_cents;
-        return '<tr><td>' + c.jour.slice(8, 10) + '/' + c.jour.slice(5, 7) + ' ' + hm(c.payee_le || c.heure_prevue) + '</td><td>' + esc(nom[c.etablissement_id]) + '</td><td>' + c.numero + '</td><td>' + esc(c.prenom) + '<br><small>' + esc(c.telephone) + '</small></td>' +
-          '<td><small>' + c.lignes.map(function (x) { return x.qte + ' × ' + esc(x.n); }).join(', ') + '</small></td><td>' + euros(c.total_cents) + (c.paiement === 'sur_place' ? '<br><small>sur place</small>' : '') + (c.rembourse_cents ? '<br><small>remb. ' + euros(c.rembourse_cents) + '</small>' : '') + '</td>' +
+        var ouvert = toutDeplie || !!deplies[c.id];
+        return '<tr class="ge-cmd' + (ouvert ? ' ge-ouverte' : '') + '" data-cmd="' + c.id + '"><td>' + c.jour.slice(8, 10) + '/' + c.jour.slice(5, 7) + ' ' + hm(c.payee_le || c.heure_prevue) + '</td><td>' + esc(nom[c.etablissement_id]) + '</td><td>' + c.numero + '</td><td>' + esc(c.prenom) + '<br><small>' + esc(c.telephone) + '</small></td>' +
+          '<td><small>' + c.lignes.map(function (x) { return x.qte + ' × ' + esc(x.n); }).join(', ') + '</small><br><button type="button" class="ge-voir" aria-expanded="' + ouvert + '">' + (ouvert ? 'Masquer' : 'Voir le détail') + '</button></td><td>' + euros(c.total_cents) + (c.paiement === 'sur_place' ? '<br><small>sur place</small>' : '') + (c.rembourse_cents ? '<br><small>remb. ' + euros(c.rembourse_cents) + '</small>' : '') + '</td>' +
           '<td>' + esc(etatDe(c)) + '</td>' +
-          '<td>' + (reste > 0 && c.paiement !== 'sur_place' ? '<button type="button" class="cu-bouton cu-discret" data-rembourser="' + c.id + '" data-reste="' + reste + '">Rembourser</button>' : '') + '</td></tr>';
+          '<td>' + (reste > 0 && c.paiement !== 'sur_place' ? '<button type="button" class="cu-bouton cu-discret" data-rembourser="' + c.id + '" data-reste="' + reste + '">Rembourser</button>' : '') + '</td></tr>' +
+          '<tr class="ge-detail" data-detail="' + c.id + '"' + (ouvert ? '' : ' hidden') + '><td colspan="8">' + detailDe(c) + '</td></tr>';
       }).join('') || '<tr><td colspan="8">Aucune commande sur cette période.</td></tr>') + '</tbody>';
     var rb = cmds.filter(function (c) { return c.rembourse_cents > 0; });
     $('[data-rembs]').innerHTML = '<thead><tr><th>Jour</th><th>Snack</th><th>N°</th><th>Client</th><th>Payé</th><th>Remboursé</th></tr></thead><tbody>' +
@@ -444,6 +464,18 @@
       if (!confirm('Rembourser ' + euros(cents) + ' au client ? Le remboursement part tout de suite sur sa carte.')) return;
       appel('rembourser', { id: rb.getAttribute('data-rembourser'), montant_cents: cents }).then(function () { alert('Remboursement envoyé : le client le voit sur son compte sous 5 à 10 jours.'); charger(); }).catch(function (x) { alert(x.message); });
       return;
+    }
+    var td = t.closest('[data-tout-deplier]');
+    if (td) {
+      toutDeplie = !toutDeplie; deplies = {};
+      td.textContent = toutDeplie ? 'Masquer les détails' : 'Voir tous les détails'; td.setAttribute('aria-pressed', String(toutDeplie));
+      afficher(); return;
+    }
+    var lc = t.closest('[data-cmd]');
+    if (lc) {
+      // Replier une seule ligne quand tout est deplie : on repasse en ligne par ligne.
+      if (toutDeplie) { toutDeplie = false; donnees.commandes.forEach(function (c) { deplies[c.id] = true; }); var bt = $('[data-tout-deplier]'); bt.textContent = 'Voir tous les détails'; bt.setAttribute('aria-pressed', 'false'); }
+      deplier(lc.getAttribute('data-cmd'), !lc.classList.contains('ge-ouverte')); return;
     }
     if (t.closest('[data-offre-retirer]')) {
       if (!offreId || !confirm('Retirer cette offre du site ?')) return;

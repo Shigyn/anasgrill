@@ -83,6 +83,19 @@ body.cuisine::before, body.cuisine::after, body.gerant::before, body.gerant::aft
 .ge-table th, .ge-table td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--ligne); vertical-align: top; }
 .ge-table th { font: 700 .76rem/1 var(--etroite); letter-spacing: .1em; text-transform: uppercase; color: var(--doux); background: #141210; }
 .ge-table small { color: var(--doux); }
+.ge-outils { display: flex; flex-wrap: wrap; gap: 10px; }
+.ge-cmd { cursor: pointer; }
+.ge-cmd.ge-ouverte td { border-bottom: 0; background: rgba(255, 122, 0, .08); }
+.ge-voir { min-height: 44px; padding: 0; border: 0; background: none; color: var(--orange); font: 600 .95rem/1 var(--texte-police); text-decoration: underline; text-underline-offset: 4px; white-space: nowrap; cursor: pointer; }
+.ge-detail td { background: rgba(255, 122, 0, .08); }
+/* Le tableau defile de cote sur telephone : le detail reste cale a l'ecran. */
+.ge-detail-in { position: sticky; left: 12px; width: min(640px, calc(100vw - 64px)); display: grid; gap: 10px; }
+.ge-detail-in ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.ge-detail-in li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 12px; padding-top: 10px; border-top: 1px solid var(--ligne); }
+.ge-detail-in li i { font-style: normal; color: var(--doux); }
+.ge-detail-in li span { grid-column: 1 / -1; line-height: 1.45; }
+.ge-detail-in p { margin: 0; color: var(--doux); }
+.ge-detail-in .ge-note { padding: 10px 12px; border-radius: 10px; background: rgba(255, 200, 60, .12); color: var(--texte); }
 .ge-offre { display: flex; flex-wrap: wrap; gap: 8px; }
 .ge-offre input, .ge-offre select { min-height: 44px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--ligne-forte); background: #141210; color: var(--texte); color-scheme: dark; flex: 1 1 180px; }
 .ge-ferm { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 8px; color: var(--doux); }

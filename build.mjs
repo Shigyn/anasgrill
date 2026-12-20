@@ -345,20 +345,23 @@ for (const [ch, o] of PAGES) {
 // Les viandes proposees sur la carte, pour l'offre du moment (Riad, 13/11).
 const VIANDES_CARTE = [...new Set(CARTE.flatMap((c) => c.items).flatMap((i) => i.groupes || []).filter((g) => g.id === 'viande').flatMap((g) => g.options.map((o) => o.n)))];
 const SAUCES_CARTE = [...new Set(CARTE.flatMap((c) => c.items).flatMap((i) => i.groupes || []).filter((g) => g.type === 'sauces').flatMap((g) => g.options.map((o) => o.n)))];
+// La page gerant a sa propre version (GV) : on la change seule, sans faire
+// recharger les tablettes de cuisine en plein service.
+const GV = V + '-2';
 const espace = (titre, js, avecTempsReel, avant = '') => `<!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><title>${titre} — Anas Grill</title>
 <meta name="theme-color" content="#0b0b0c"><link rel="icon" type="image/png" href="../assets/logo-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../assets/style.css?v=${V}"><link rel="stylesheet" href="../assets/espace.css?v=${V}">
+<link rel="stylesheet" href="../assets/style.css?v=${V}"><link rel="stylesheet" href="../assets/espace.css?v=${js === 'gerant.js' ? GV : V}">
 </head><body>
 <template data-logo>${LOGO_R('../')}</template>
 <div id="app"></div>
 <script>window.LOCWEB_CONFIG = { supabaseUrl: 'https://ibqawtgnucakzdldnitj.supabase.co', supabaseAnonKey: 'sb_publishable_rpLrUo4Cqnfl8zSohDqO0A_Q5Vkj2Hk' }; window.AG_V = '${V}'; window.AG_SAUCES = ${JSON.stringify(SAUCES_CARTE)}; window.AG_VIANDES = ${JSON.stringify(VIANDES_CARTE)};</script>
 ${avecTempsReel ? '<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>' : ''}
 ${avant}
-<script src="../assets/${js}?v=${V}" defer></script>
+<script src="../assets/${js}?v=${js === 'gerant.js' ? GV : V}" defer></script>
 </body></html>
 `;
 // Le gerant dessine les QR des liens d'inscription Stripe (qrcode-generator).
