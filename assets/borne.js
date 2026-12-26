@@ -1,7 +1,8 @@
 /* ===================================================================
    Anas Grill — la borne de commande (LocWeb, 2026-12-03)
    Veille -> sur place ou a emporter -> carte -> plat, etape par etape ->
-   un petit plus -> recapitulatif -> numero. On paie au comptoir.
+   un petit plus -> recapitulatif -> numero. On paie a la caisse, et c'est la
+   que la commande part en cuisine (ecran /caisse/).
    Aucun clavier : tout se touche. Sans activite, retour a la veille.
    =================================================================== */
 (function () {
@@ -175,7 +176,7 @@
       <div class="veille-photos">${AFFICHES.map((f, n) => `<img class="${n ? '' : 'on'}" src="../photos/${f}.webp" alt="" draggable="false">`).join('')}</div>
       <div class="veille-haut"><span data-secret>${LOGO}</span></div>
       <div class="veille-bas">${m ? `<h1>${esc(m)}</h1><p>Commande au comptoir, on s’occupe de toi.</p>`
-        : `<h1>Commande <span>ici</span></h1><div class="veille-bouton">Touche l’écran ${FLECHE}</div><p>Tu paies au comptoir</p>`}</div>
+        : `<h1>Commande <span>ici</span></h1><div class="veille-bouton">Touche l’écran ${FLECHE}</div><p>Tu paies à la caisse</p>`}</div>
       ${DEMO ? '<b class="demo">Démonstration : rien n’est envoyé en cuisine</b>' : ''}</main>`);
     clearInterval(diapo);
     diapo = setInterval(() => {
@@ -372,7 +373,7 @@
           <div class="qte"><button data-moins="${n}" aria-label="${l.qte > 1 ? 'Moins' : 'Retirer'}">${l.qte > 1 ? '−' : CROIX}</button><b>${l.qte}</b><button data-plus="${n}" aria-label="Plus">+</button></div><em>${euros(l.prix * l.qte)}</em></li>`;
       }).join('')}</ul>
       <div class="recap-total"><span>Total</span><b>${euros(total())}</b></div>
-      <footer class="pied-simple"><button class="discret" data-carte>Ajouter</button><button class="feu" data-valider>Valider, je paie au comptoir</button></footer></main>`);
+      <footer class="pied-simple"><button class="discret" data-carte>Ajouter</button><button class="feu" data-valider>Valider, je paie à la caisse</button></footer></main>`);
     if (!anime) app.firstElementChild.classList.remove('entre');
     app.querySelector('.lignes').scrollTop = avant;
   }
@@ -381,7 +382,7 @@
     if (envoi) return; envoi = true;
     ouvrirCalque('<div class="boite"><span class="roue"></span><h2>On envoie ta commande…</h2></div>');
     const corps = { action: 'commander', jeton: session.jeton, ref: cmd.ref, service: cmd.service, total_cents: Math.round(total() * 100), lignes: cmd.lignes.map((l) => ({ id: l.id, qte: l.qte, choix: l.choix })) };
-    const faire = () => DEMO ? new Promise((ok) => setTimeout(() => ok({ commande: { numero: 47, heure_prevue: new Date(Date.now() + 900000).toISOString(), total_cents: corps.total_cents } }), 900)) : appel(corps);
+    const faire = () => DEMO ? new Promise((ok) => setTimeout(() => ok({ commande: { numero: 35, heure_prevue: new Date(Date.now() + 900000).toISOString(), total_cents: corps.total_cents } }), 900)) : appel(corps);
     // Coupure : un deuxieme essai avec la meme reference, jamais de doublon.
     faire().catch((e) => { if (e.refus || e.acces) throw e; return new Promise((ok) => setTimeout(ok, 1500)).then(faire); })
       .then((j) => { envoi = false; fin(j.commande); })
@@ -403,7 +404,7 @@
   function fin(c) {
     const lignes = cmd.lignes.slice(), serv = leService(), reste = 20;
     montrer('fin', `<main class="fin"><header>${LOGO}</header><p class="fin-ok">C’est noté&nbsp;!</p><p class="fin-label">Ton numéro</p><b class="fin-num">${c.numero}</b>
-      <div class="fin-payer"><span>Va payer au comptoir</span><b>${euros(c.total_cents / 100)}</b></div><p class="fin-heure">Prêt vers ${hm(c.heure_prevue)}</p>
+      <div class="fin-payer"><span>Donne ton numéro à la caisse et paie</span><b>${euros(c.total_cents / 100)}</b></div><p class="fin-heure">On prépare ta commande dès que tu as payé.</p>
       <footer class="pied-simple"><button class="feu" data-terminer>Terminer</button></footer><i class="fin-jauge" style="animation-duration:${reste}s"></i></main>`);
     if (reglage.ticket) ticket(c, lignes, serv);
     clearTimeout(finT); finT = setTimeout(() => { if (ecran === 'fin') veille(); }, reste * 1000);
@@ -414,7 +415,7 @@
     const f = document.createElement('iframe'); f.className = 'imprime'; document.body.appendChild(f);
     const d = f.contentDocument; d.open();
     d.write(`<!doctype html><meta charset="utf-8"><style>@page{size:80mm auto;margin:0}body{width:72mm;margin:0 4mm;font:13px/1.35 sans-serif;color:#000;text-align:center}h1{font-size:54px;margin:4px 0}h2{font-size:18px;margin:8px 0}ul{list-style:none;margin:0;padding:0;text-align:left}li{margin:4px 0}small{display:block;padding-left:8px}hr{border:0;border-top:1px dashed #000}</style>
-      <b>ANAS GRILL ${esc(session.snack.nom.toUpperCase())}</b><br>${esc(serv)}<h1>${c.numero}</h1><hr><ul>${lignes.map((l) => `<li><b>${l.qte} × ${esc(l.n)}</b>${l.resume ? `<small>${esc(l.resume)}</small>` : ''}</li>`).join('')}</ul><hr><h2>À PAYER AU COMPTOIR : ${euros(c.total_cents / 100)}</h2>Prêt vers ${hm(c.heure_prevue)}<br>Ce ticket n’est pas une preuve de paiement.<br>&nbsp;`);
+      <b>ANAS GRILL ${esc(session.snack.nom.toUpperCase())}</b><br>${esc(serv)}<h1>${c.numero}</h1><hr><ul>${lignes.map((l) => `<li><b>${l.qte} × ${esc(l.n)}</b>${l.resume ? `<small>${esc(l.resume)}</small>` : ''}</li>`).join('')}</ul><hr><h2>À PAYER À LA CAISSE : ${euros(c.total_cents / 100)}</h2>Ce ticket n’est pas une preuve de paiement.<br>&nbsp;`);
     d.close();
     setTimeout(() => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) {} setTimeout(() => f.remove(), 8000); }, 300);
   }

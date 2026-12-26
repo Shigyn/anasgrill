@@ -1,0 +1,35 @@
+/* Anas Grill — l'ecran de caisse des bornes (LocWeb, 2026-12-26) */
+:root { --noir: #0b0b0c; --bois: #1f1b17; --clair: #2c2620; --ligne: #ffffff24; --texte: #f6f2ec; --doux: #c2bab0; --jaune: #ffc21a; --feu: linear-gradient(180deg, #ffd23a, #ffae12 45%, #ff8a1a); --rouge: #ff7a68; --titre: 'Anton', Impact, sans-serif; }
+* { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
+body { min-height: 100dvh; background: var(--noir); color: var(--texte); font: 600 18px/1.4 'Barlow', system-ui, sans-serif; touch-action: manipulation; }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+button:disabled { opacity: .55; }
+:focus-visible { outline: 3px solid var(--jaune); outline-offset: 3px; }
+[hidden] { display: none !important; }
+.feu { width: 100%; min-height: 68px; padding: 0 20px; border-radius: 14px; background: var(--feu); color: #1a1206; font-size: 22px; font-weight: 700; }
+.discret { min-height: 54px; border-radius: 14px; background: var(--clair); }
+.erreur { min-height: 1.4em; margin: 8px 0; color: var(--rouge); }
+.tete { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 14px; padding: 12px max(16px, 3vw); background: var(--noir); border-bottom: 1px solid var(--ligne); }
+.tete div { flex: 1; min-width: 0; } .tete b { display: block; font-size: 20px; line-height: 1.2; } .tete small { font-size: 16px; color: var(--doux); }
+.tete .on { color: #7fe0a0; } .tete .off { color: var(--rouge); }
+.rond { min-height: 46px; padding: 0 14px; border-radius: 12px; background: var(--clair); font-size: 16px; white-space: nowrap; }
+.liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); gap: 14px; padding: 18px max(16px, 3vw) 90px; }
+.cmd { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 16px; width: 100%; min-height: 104px; padding: 10px 18px; border-radius: 16px; background: var(--bois); border: 1px solid var(--ligne); text-align: left; }
+.cmd:active { background: var(--clair); }
+.cmd > b { min-width: 1.4em; font: 400 58px/1.15 var(--titre); color: var(--jaune); font-variant-numeric: tabular-nums; }
+.cmd small { display: block; font-size: 16px; font-weight: 500; color: var(--doux); }
+.cmd em { font-style: normal; font-size: 26px; font-weight: 700; white-space: nowrap; }
+.vide, .alerte { grid-column: 1 / -1; } .vide { padding: 16vh 10px; text-align: center; color: var(--doux); } .vide b { display: block; margin-bottom: 6px; font: 400 34px/1.2 var(--titre); text-transform: uppercase; color: var(--texte); }
+.alerte { padding: 14px 16px; border-radius: 12px; background: #4a1a14; }
+.demo { position: fixed; inset: auto 0 0; padding: 10px 16px; background: var(--jaune); color: #1a1206; text-align: center; font-size: 16px; }
+#volet { position: fixed; inset: 0; z-index: 5; display: grid; place-items: end center; background: #000a; }
+#volet section { display: flex; flex-direction: column; width: min(100%, 560px); max-height: 94dvh; padding: 20px 20px max(20px, env(safe-area-inset-bottom)); border-radius: 22px 22px 0 0; background: var(--bois); }
+#volet header { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; } #volet header b { font: 400 52px/1.15 var(--titre); color: var(--jaune); } #volet header span { color: var(--doux); }
+#volet ul { flex: 1; min-height: 60px; overflow: auto; margin: 10px 0; padding: 0; list-style: none; } #volet li { display: grid; grid-template-columns: 1fr auto; gap: 0 14px; padding: 10px 0; border-top: 1px solid var(--ligne); } #volet li em { font-style: normal; } #volet li small { grid-column: 1 / -1; font-size: 16px; font-weight: 500; color: var(--doux); }
+.total { display: flex; align-items: baseline; justify-content: space-between; padding-top: 12px; border-top: 2px solid var(--jaune); font-size: 20px; } .total b { font: 400 46px/1.15 var(--titre); }
+.deux { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+@media (min-width: 700px) { #volet { place-items: center; } #volet section { border-radius: 22px; padding: 28px; } }
+.entree { display: grid; justify-items: center; align-content: center; gap: 18px; min-height: 100dvh; padding: 24px; text-align: center; } .entree h1 { font: 400 40px/1.1 var(--titre); text-transform: uppercase; } .entree form { width: min(100%, 360px); } .entree label { display: block; margin-bottom: 10px; color: var(--doux); }
+.entree input { width: 100%; height: 68px; border: 2px solid #8d847a; border-radius: 14px; background: var(--bois); color: var(--texte); font: 700 30px/1 'Barlow', sans-serif; letter-spacing: .12em; text-align: center; } .entree input::placeholder { font-size: 20px; letter-spacing: 0; color: var(--doux); }
+#toast { position: fixed; left: 50%; bottom: 70px; z-index: 9; transform: translate(-50%, 20px); padding: 14px 22px; border-radius: 14px; background: #f6f2ec; color: #14110e; opacity: 0; pointer-events: none; transition: .2s; white-space: nowrap; } #toast.on { opacity: 1; transform: translate(-50%, 0); }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
